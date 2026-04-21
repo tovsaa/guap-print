@@ -62,7 +62,9 @@ body {
 
 /* ═══════ Header ═══════ */
 .header {
-  background: var(--c-gradient);
+  /* Brand guide: "Если невозможно воспроизвести градиент, используется
+     синий цвет #005aaa" — выбран сдержанный вариант. */
+  background: var(--c-primary);
   color: #ffffff;
   padding: 24px 20px;
   box-shadow: var(--shadow);
@@ -274,7 +276,7 @@ body {
 }
 .upload-progress__bar {
   height: 100%;
-  background: var(--c-gradient);
+  background: var(--c-primary);
   transition: width 200ms ease-out;
 }
 .upload-progress__text {
@@ -377,7 +379,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: linear-gradient(135deg, rgba(0, 90, 170, 0.05), rgba(231, 43, 112, 0.05));
+  background: rgba(0, 90, 170, 0.05);
   border-radius: var(--radius);
   border: 1px solid rgba(0, 90, 170, 0.12);
   margin-top: 8px;
@@ -518,24 +520,7 @@ body {
   font-size: 13px;
 }
 
-/* ═══════ Dark mode ═══════ */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-text: #e8eaf0;
-    --c-text-muted: #9aa0ab;
-    --c-bg: #0f1218;
-    --c-surface: #1a1f2a;
-    --c-border: #2a2f3a;
-    --c-error-bg: #2a1414;
-  }
-  .cost-display {
-    background: linear-gradient(135deg, rgba(0, 90, 170, 0.15), rgba(231, 43, 112, 0.15));
-  }
-  .file-info {
-    background: rgba(0, 90, 170, 0.12);
-    border-color: rgba(0, 90, 170, 0.25);
-  }
-}
+/* Только светлая тема — дизайн утверждён в светлом варианте. */
 
 /* ═══════ Mobile ═══════ */
 @media (max-width: 560px) {
