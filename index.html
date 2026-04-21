@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Заказ печати документов — библиотека ГУАП">
+  <title>Заказ печати — ГУАП</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header__brand">
+    <h1 class="header__title">Заказ печати</h1>
+    <p class="header__subtitle">Библиотека ГУАП</p>
+  </div>
+</header>
+
+<!-- Глобальная ошибка (поверх всего) -->
+<div class="global-error hidden" id="global-error" role="alert">
+  <span class="global-error__text" id="global-error-text"></span>
+  <button class="global-error__close" id="global-error-close" aria-label="Закрыть">&times;</button>
+</div>
+
+<!-- Stepper -->
+<nav class="stepper" aria-label="Прогресс заказа">
+  <ol class="stepper__list">
+    <li class="stepper__item stepper__item--active" aria-current="step"><span class="stepper__num">1</span>Файл</li>
+    <li class="stepper__item"><span class="stepper__num">2</span>Параметры</li>
+    <li class="stepper__item"><span class="stepper__num">3</span>Оплата</li>
+    <li class="stepper__item"><span class="stepper__num">4</span>Готово</li>
+  </ol>
+</nav>
+
+<main class="main">
+
+  <!-- ═══════════════ Шаг 1 — Загрузка ═══════════════ -->
+  <section class="step" id="step-1" aria-labelledby="step-1-title">
+    <h2 id="step-1-title" class="step__title">Загрузка файла</h2>
+
+    <div class="upload-zone" id="upload-zone" tabindex="0" role="button" aria-label="Выберите или перетащите файл">
+      <svg class="upload-zone__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      <p class="upload-zone__primary">Перетащите файл сюда или нажмите для выбора</p>
+      <p class="upload-zone__hint">Поддерживаются .doc и .docx, до 50 МБ</p>
+      <input type="file" id="file-input" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    </div>
+
+    <div class="upload-progress hidden" id="upload-progress">
+      <div class="upload-progress__track">
+        <div class="upload-progress__bar" id="upload-progress-bar" style="width: 0%"></div>
+      </div>
+      <span class="upload-progress__text" id="upload-progress-text">0%</span>
+    </div>
+
+    <div class="file-info hidden" id="file-info">
+      <svg class="file-info__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+      </svg>
+      <div class="file-info__text">
+        <div class="file-info__name" id="file-info-name">—</div>
+        <div class="file-info__pages" id="file-info-pages">—</div>
+      </div>
+    </div>
+
+    <div class="step__actions step__actions--right">
+      <button type="button" class="btn btn--primary" id="btn-next-1" disabled aria-disabled="true">Далее</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ Шаг 2 — Параметры ═══════════════ -->
+  <section class="step hidden" id="step-2" aria-labelledby="step-2-title">
+    <h2 id="step-2-title" class="step__title">Параметры печати</h2>
+
+    <form id="print-form" class="print-form" novalidate>
+
+      <div class="form-group">
+        <label for="input-pages" class="form-group__label">Диапазон страниц</label>
+        <input type="text" id="input-pages" class="form-group__input" placeholder="Оставьте пустым для всех" autocomplete="off">
+        <div class="form-group__hint">Например: 1-5, 8, 11-13 или оставьте пустым для всех</div>
+        <div class="form-group__hint">Всего страниц: <span id="total-pages-display">—</span></div>
+        <div class="form-group__error hidden" id="pages-error"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="input-copies" class="form-group__label">Количество копий</label>
+        <input type="number" id="input-copies" class="form-group__input form-group__input--narrow" min="1" max="10" value="1">
+        <div class="form-group__error hidden" id="copies-error"></div>
+      </div>
+
+      <div class="form-group">
+        <span class="form-group__label">Режим печати</span>
+        <div class="radio-group">
+          <label class="radio">
+            <input type="radio" name="color" value="bw" checked>
+            <span class="radio__label">Чёрно-белый</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="color" value="color">
+            <span class="radio__label">Цветной</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="cost-display">
+        <span class="cost-display__label">Итого:</span>
+        <span class="cost-display__value" id="cost-value">—</span>
+      </div>
+
+    </form>
+
+    <div class="step__actions">
+      <button type="button" class="btn btn--secondary" id="btn-back-2">Назад</button>
+      <button type="button" class="btn btn--primary" id="btn-next-2">Перейти к оплате</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ Шаг 3 — Оплата ═══════════════ -->
+  <section class="step hidden" id="step-3" aria-labelledby="step-3-title">
+    <h2 id="step-3-title" class="step__title">Оплата</h2>
+
+    <dl class="summary">
+      <dt class="summary__key">Файл</dt>
+      <dd class="summary__val" id="summary-filename">—</dd>
+
+      <dt class="summary__key">Страницы</dt>
+      <dd class="summary__val" id="summary-pages">—</dd>
+
+      <dt class="summary__key">Копии</dt>
+      <dd class="summary__val" id="summary-copies">—</dd>
+
+      <dt class="summary__key">Режим</dt>
+      <dd class="summary__val" id="summary-color">—</dd>
+
+      <dt class="summary__key summary__key--total">Сумма</dt>
+      <dd class="summary__val summary__val--total" id="summary-total">—</dd>
+    </dl>
+
+    <p class="step__note">После нажатия кнопки вы будете перенаправлены на страницу оплаты. Печать начнётся автоматически после подтверждения платежа.</p>
+
+    <div class="step__actions">
+      <button type="button" class="btn btn--secondary" id="btn-back-3">Назад</button>
+      <button type="button" class="btn btn--primary" id="btn-pay">Оплатить</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ Шаг 4 — Результат ═══════════════ -->
+  <section class="step hidden" id="step-4" aria-labelledby="step-4-title">
+    <h2 id="step-4-title" class="step__title">Готово</h2>
+
+    <!-- Состояние: в процессе (polling) -->
+    <div class="result result--pending hidden" id="result-pending">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Подтверждаем оплату и отправляем задание на печать…</p>
+    </div>
+
+    <!-- Состояние: успех -->
+    <div class="result result--success hidden" id="result-success">
+      <svg class="result__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <p class="result__message">Задание успешно поставлено в очередь!</p>
+      <p class="result__detail">
+        Номер задания: <strong id="result-job-id"></strong>
+      </p>
+      <p class="result__detail">Подойдите к стойке библиотеки за готовой распечаткой.</p>
+      <button type="button" class="btn btn--primary" id="btn-new-order">Новый заказ</button>
+    </div>
+
+    <!-- Состояние: ошибка оплаты -->
+    <div class="result result--error hidden" id="result-payment-error">
+      <svg class="result__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+      </svg>
+      <p class="result__message">Оплата не прошла. Попробуйте снова.</p>
+      <p class="error-detail" id="result-error-detail"></p>
+      <button type="button" class="btn btn--secondary" id="btn-retry-payment">Вернуться к оплате</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p class="footer__text">© ГУАП · Библиотека</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
