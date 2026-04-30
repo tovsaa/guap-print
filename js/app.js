@@ -5,7 +5,7 @@
  * Переходы между шагами — через функцию goToStep().
  */
 
-import { getPrices } from "./api-client.js";
+import { getPrices, getPdfUrl } from "./api-client.js";
 import { initUpload } from "./upload.js";
 import { initPrintForm } from "./print-form.js";
 import { initiatePayment, readPaymentReturn, clearPaymentParams } from "./payment.js";
@@ -59,6 +59,7 @@ const el = {
   fileInfo:          /** @type {HTMLElement}       */ (document.getElementById("file-info")),
   fileInfoName:      /** @type {HTMLElement}       */ (document.getElementById("file-info-name")),
   fileInfoPages:     /** @type {HTMLElement}       */ (document.getElementById("file-info-pages")),
+  btnFileRemove:     /** @type {HTMLButtonElement} */ (document.getElementById("btn-file-remove")),
   btnNext1:          /** @type {HTMLButtonElement} */ (document.getElementById("btn-next-1")),
 
   // Шаг 2
@@ -96,7 +97,9 @@ const el = {
 // ============================================================
 
 /**
- * Переходит на указанный шаг (1–4).
+ * Переходит на указанный шаг (1–4). Скрывает остальные через display:none
+ * (мгновенно), показывает целевой — он появляется с CSS-анимацией stepEnter.
+ *
  * @param {1|2|3|4} stepNumber
  */
 function goToStep(stepNumber) {
@@ -104,17 +107,53 @@ function goToStep(stepNumber) {
     step.classList.toggle("hidden", i + 1 !== stepNumber);
   });
 
+  // После step 4 (оплата/результат) возврат назад через stepper заблокирован —
+  // иначе пользователь может случайно пересоздать заказ. Возврат возможен
+  // только через специальные кнопки: btnRetryPayment / btnNewOrder.
+  const stepperLocked = stepNumber === 4;
+
   el.stepIndicators.forEach((indicator, i) => {
     const n = i + 1;
-    indicator.classList.toggle("stepper__item--active", n === stepNumber);
-    indicator.classList.toggle("stepper__item--done", n < stepNumber);
-    if (n === stepNumber) {
+    const isActive = n === stepNumber;
+    const isDone = n < stepNumber;
+    indicator.classList.toggle("stepper__item--active", isActive);
+    indicator.classList.toggle("stepper__item--done", isDone);
+    if (isActive) {
       indicator.setAttribute("aria-current", "step");
     } else {
       indicator.removeAttribute("aria-current");
     }
+    // Клавиатурная доступность — только для done-шагов когда stepper не заблокирован
+    if (isDone && !stepperLocked) {
+      indicator.setAttribute("role", "button");
+      indicator.setAttribute("tabindex", "0");
+      indicator.setAttribute("aria-label", `Вернуться к шагу ${n}`);
+    } else {
+      indicator.removeAttribute("role");
+      indicator.removeAttribute("tabindex");
+      indicator.removeAttribute("aria-label");
+    }
   });
 }
+
+// Клик по элементам степпера — переход на done-шаг.
+// Работает только когда индикатору проставлен role="button" (т.е. stepper не заблокирован).
+el.stepIndicators.forEach((indicator, i) => {
+  const n = /** @type {1|2|3|4} */ (i + 1);
+  const canNavigate = () =>
+    indicator.classList.contains("stepper__item--done") &&
+    indicator.getAttribute("role") === "button";
+
+  indicator.addEventListener("click", () => {
+    if (canNavigate()) goToStep(n);
+  });
+  indicator.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && canNavigate()) {
+      e.preventDefault();
+      goToStep(n);
+    }
+  });
+});
 
 // ============================================================
 // Глобальные ошибки
@@ -159,6 +198,24 @@ initUpload(
   showGlobalError,
 );
 
+/**
+ * Сбрасывает шаг 1: убирает файл-инфу, возвращает upload-zone, дизейблит «Далее».
+ * Юзер может выбрать другой файл.
+ */
+function resetUpload() {
+  state.fileId   = null;
+  state.pages    = null;
+  state.fileName = null;
+  el.fileInfo.classList.add("hidden");
+  el.uploadProgress.classList.add("hidden");
+  el.uploadZone.classList.remove("hidden");
+  el.btnNext1.disabled = true;
+  el.btnNext1.setAttribute("aria-disabled", "true");
+  el.fileInput.value = "";
+}
+
+el.btnFileRemove?.addEventListener("click", resetUpload);
+
 el.btnNext1.addEventListener("click", async () => {
   if (!state.prices) {
     try {
@@ -183,8 +240,11 @@ el.btnNext1.addEventListener("click", async () => {
     state.prices,
     /** @type {number} */ (state.pages),
     (params) => { state.printParams = params; },
+    state.fileId ? getPdfUrl(state.fileId) : null,
   );
 
+  // Авто-открыть превью только в первый раз — чтобы юзер сразу увидел реальное
+  // содержимое; при повторных переходах состояние сохраняется
   goToStep(2);
 });
 
@@ -301,6 +361,7 @@ function rehydrateSteps() {
     state.prices,
     /** @type {number} */(state.pages),
     (params) => { state.printParams = params; },
+    state.fileId ? getPdfUrl(state.fileId) : null,
   );
   if (state.printParams) {
     el.inputPages.value  = state.printParams.pages === "all" ? "" : state.printParams.pages;
@@ -381,16 +442,9 @@ async function handlePaymentReturn() {
 el.btnRetryPayment.addEventListener("click", () => goToStep(3));
 
 el.btnNewOrder.addEventListener("click", () => {
-  Object.assign(state, {
-    fileId: null, pages: null, fileName: null,
-    printParams: null, orderId: null,
-  });
-  el.fileInfo.classList.add("hidden");
-  el.uploadProgress.classList.add("hidden");
-  el.uploadZone.classList.remove("hidden");
-  el.btnNext1.disabled = true;
-  el.btnNext1.setAttribute("aria-disabled", "true");
-  el.fileInput.value = "";
+  resetUpload();
+  state.printParams = null;
+  state.orderId = null;
   goToStep(1);
 });
 

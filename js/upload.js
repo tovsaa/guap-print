@@ -4,11 +4,20 @@
 
 import { uploadFile } from "./api-client.js";
 
+// В demo разрешаем также PDF — для рендера реальных страниц на клиенте
+// без сервера. В production на сервере остаётся только .doc/.docx.
+const DEMO_MODE = typeof window !== "undefined"
+  ? new URLSearchParams(window.location.search).has("demo")
+  : false;
+
 const ALLOWED_MIME = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ...(DEMO_MODE ? ["application/pdf"] : []),
 ];
-const ALLOWED_EXT = [".doc", ".docx"];
+const ALLOWED_EXT = DEMO_MODE
+  ? [".doc", ".docx", ".pdf"]
+  : [".doc", ".docx"];
 const MAX_SIZE_MB = 50;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 

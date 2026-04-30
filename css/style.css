@@ -60,35 +60,10 @@ body {
   display: none !important;
 }
 
-/* ═══════ Header ═══════ */
-.header {
-  /* Brand guide: "Если невозможно воспроизвести градиент, используется
-     синий цвет #005aaa" — выбран сдержанный вариант. */
-  background: var(--c-primary);
-  color: #ffffff;
-  padding: 24px 20px;
-  box-shadow: var(--shadow);
-}
-.header__brand {
-  max-width: 720px;
-  margin: 0 auto;
-}
-.header__title {
-  font-size: 28px;
-  font-weight: 700;   /* Bold — только в h1 по гайду */
-  letter-spacing: -0.01em;
-}
-.header__subtitle {
-  font-size: 14px;
-  font-weight: 300;
-  opacity: 0.9;
-  margin-top: 2px;
-}
-
 /* ═══════ Stepper ═══════ */
 .stepper {
   max-width: 720px;
-  margin: 24px auto 0;
+  margin: 32px auto 0;
   padding: 0 20px;
 }
 .stepper__list {
@@ -142,6 +117,18 @@ body {
   background: var(--c-success);
   color: #fff;
 }
+/* Интерактивность появляется только когда JS выставил role=button */
+.stepper__item--done[role="button"] {
+  cursor: pointer;
+}
+.stepper__item--done[role="button"]:hover {
+  background: rgba(23, 162, 74, 0.05);
+  border-color: var(--c-success);
+}
+.stepper__item--done[role="button"]:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
 @media (max-width: 560px) {
   .stepper__item { font-size: 0; padding: 10px; justify-content: center; }
   .stepper__num { margin: 0; }
@@ -156,17 +143,27 @@ body {
   padding: 24px 20px 48px;
 }
 
+/* ═══════ Steps ═══════ */
 .step {
   background: var(--c-surface);
-  border-radius: var(--radius-lg);
-  padding: 32px;
-  box-shadow: var(--shadow);
-  animation: fadeIn 200ms ease-out;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
 }
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
+.step.hidden {
+  display: none;
+}
+/* Анимация появления нового шага (предыдущий скрыт display:none,
+   сразу, без анимации — никакого clipping'а быть не может). */
+.step:not(.hidden) {
+  animation: stepEnter 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes stepEnter {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step:not(.hidden) { animation: none; }
 }
 
 .step__title {
@@ -299,6 +296,33 @@ body {
   color: var(--c-primary);
 }
 .file-info__icon { flex-shrink: 0; }
+.file-info__text {
+  flex: 1;
+  min-width: 0;
+}
+.file-info__remove {
+  flex-shrink: 0;
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  padding: 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--c-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms, color 120ms;
+}
+.file-info__remove:hover {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--c-error);
+}
+.file-info__remove:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
 .file-info__name {
   font-weight: 400;
   color: var(--c-text);
@@ -360,6 +384,174 @@ body {
 .radio-group {
   display: flex;
   gap: 16px;
+}
+
+/* ═══════ Preview section (details + grid) ═══════ */
+.preview-section {
+  margin-top: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  overflow: hidden;
+}
+.preview-section[open] {
+  background: var(--c-surface);
+}
+.preview-section__toggle {
+  cursor: pointer;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--c-primary);
+  user-select: none;
+  list-style: none;
+}
+.preview-section__toggle::-webkit-details-marker { display: none; }
+.preview-section__toggle::before {
+  content: "▸";
+  display: inline-block;
+  font-size: 12px;
+  transition: transform 150ms ease-out;
+  color: var(--c-text-muted);
+}
+.preview-section[open] .preview-section__toggle::before {
+  transform: rotate(90deg);
+}
+.preview-section__toggle:hover {
+  background: rgba(0, 90, 170, 0.04);
+}
+.preview-section__toggle:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+.preview-section__toggle-label {
+  font-weight: 400;
+}
+.preview-section__toggle-hint {
+  color: var(--c-text-muted);
+  font-size: 12px;
+  font-weight: 300;
+}
+
+.preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 10px;
+  font-size: 13px;
+}
+.preview-status {
+  color: var(--c-text-muted);
+  margin-left: 8px;
+  font-size: 12px;
+}
+.preview-status.hidden { display: none; }
+.preview-sep {
+  color: var(--c-border);
+}
+.link-btn {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--c-primary);
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 3px;
+}
+.link-btn:hover { text-decoration: underline; }
+.link-btn:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+  padding: 0 14px 14px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.preview-cell {
+  position: relative;
+  padding: 4px;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 120ms ease-out, transform 80ms ease-out;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.preview-cell:hover {
+  border-color: var(--c-primary);
+}
+.preview-cell:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.preview-cell:active {
+  transform: scale(0.97);
+}
+.preview-cell__image {
+  width: 100%;
+  aspect-ratio: 180 / 254;
+  object-fit: contain;
+  background: #fafbfd;
+  border-radius: 2px;
+  display: block;
+}
+.preview-cell__num {
+  font-weight: 400;
+}
+.preview-cell__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c-primary);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 120ms, transform 120ms;
+}
+.preview-cell--selected {
+  border-color: var(--c-primary);
+  background: rgba(0, 90, 170, 0.04);
+}
+.preview-cell--selected .preview-cell__check {
+  opacity: 1;
+  transform: scale(1);
+}
+.preview-cell--selected .preview-cell__num {
+  color: var(--c-primary);
+  font-weight: 700;
+}
+/* Пока страница ещё не отрендерена — лёгкое мерцание placeholder'а */
+.preview-cell--unloaded .preview-cell__image {
+  animation: previewPulse 1.4s ease-in-out infinite;
+}
+@keyframes previewPulse {
+  0%, 100% { opacity: 0.7; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-cell--unloaded .preview-cell__image { animation: none; }
 }
 .radio {
   display: flex;
@@ -512,14 +704,6 @@ body {
   padding: 0 4px;
 }
 
-/* ═══════ Footer ═══════ */
-.footer {
-  padding: 20px;
-  text-align: center;
-  color: var(--c-text-muted);
-  font-size: 13px;
-}
-
 /* Только светлая тема — дизайн утверждён в светлом варианте. */
 
 /* ═══════ Mobile ═══════ */
@@ -528,5 +712,4 @@ body {
   .step__actions { flex-direction: column-reverse; }
   .step__actions .btn { width: 100%; }
   .upload-zone { padding: 32px 16px; }
-  .header__title { font-size: 22px; }
 }
